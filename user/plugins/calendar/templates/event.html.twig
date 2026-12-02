@@ -2,18 +2,20 @@
 
 {% block content %}
 {% set months = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'] %}
+{% set end_time = page.header.end ? page.header.end|calendar_time : '' %}
 <article class="event">
   <h1>{{ page.title }}</h1>
 
   <p class="event__when">
     {{ months[page.date|date('n') - 1] }} {{ page.date|date('j') }},
-    {{ page.date|date('H:i') }}{% if page.header.end %}–{{ page.header.end|date('H:i') }}{% endif %}
+    {{ page.date|calendar_time }}{% if end_time %}–{{ end_time }}{% endif %}
   </p>
 
   {% if page.header.location %}
     <p class="event__where">{{ page.header.location }}</p>
   {% endif %}
 
+  {# Page body is trusted author content; see README security section. #}
   {{ page.content|raw }}
 
   {% if page.media.files|length %}

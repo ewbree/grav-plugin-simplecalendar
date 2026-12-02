@@ -44,7 +44,7 @@ form:
             header.repeat_until:
               type: datetime
               label: Repeat until
-              help: 'Leave empty = until the horizon of the calendar page.'
+              help: 'Must be on or after the start date. Leave empty for an open-ended series (shown up to the calendar horizon).'
 
             content:
               type: markdown

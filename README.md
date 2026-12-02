@@ -82,6 +82,10 @@ visible: false
 ---
 ```
 
+`repeat_until` must be on or after `date`. Admin rejects a page where it is
+earlier. An earlier value already in a page is treated as a one-time event;
+an unparseable value is never auto-deleted.
+
 ## Settings
 
 Per calendar page (or via Admin):
@@ -92,12 +96,31 @@ horizon_days: 180    # how far ahead to search
 ```
 
 Defaults for all calendar pages: Admin → Plugins → Calendar
-(`default_limit`, `default_horizon_days`, `load_css`).
+(`default_limit`, `default_horizon_days`, `load_css`, `cleanup_days`).
 
-Past events are deleted automatically after a configurable number of days
-(`cleanup_days`, default 30). Set it to `0` to keep event pages forever. The
-last occurrence of a recurring event comes from `repeat_until`; a recurring
-event without `repeat_until` is never deleted.
+Past events can be deleted automatically, but cleanup is **off by default**
+(`cleanup_days: 0`). Set a positive number to enable it. When enabled, the
+**entire event page folder is permanently deleted**, including `event.md` and
+all media/PDF files in it. Only published, real pages with the `event` template
+and a valid explicit `date` header are considered; undated event pages are
+never deleted, and unpublishing is a safe way to archive an event. The last occurrence of a recurring event comes from `repeat_until`
+(a recurring event without `repeat_until` is never deleted), and
+`repeat_until` must not be earlier than the start date.
+
+Cleanup runs daily through Grav's scheduler. With caching enabled it also runs
+at most once a day from a normal front-end request, so it works without cron;
+a lock prevents concurrent runs. With caching disabled, only the scheduler
+runs it. Treat this as permanent deletion and keep backups if you archive old
+events.
+
+## Security: trusted authors
+
+The `calendar` and `event` templates render page body content with `|raw` so
+Markdown/HTML keeps working. That is safe only when page authors are trusted.
+The plugin has no front-end editing, comments, or upload form; page creation
+and editing are handled by Grav Admin and its ACL. Grant page create/update
+permissions only to trusted, authenticated accounts, and do not expose Admin
+or a page editor to untrusted users. Sanitize untrusted HTML before saving.
 
 ## Changing a page template
 

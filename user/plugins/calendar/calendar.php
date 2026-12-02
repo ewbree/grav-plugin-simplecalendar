@@ -6,6 +6,7 @@ use Grav\Common\Filesystem\Folder;
 use Grav\Common\Page\Interfaces\PageInterface;
 use Grav\Common\Plugin;
 use RocketTheme\Toolbox\Event\Event;
+use Twig\TwigFilter;
 use Twig\TwigFunction;
 
 /**
@@ -17,6 +18,9 @@ use Twig\TwigFunction;
  */
 class CalendarPlugin extends Plugin
 {
+    private const REPEAT_VALUES = ['weekly', 'biweekly', 'monthly'];
+    private const MAX_CLEANUP_DAYS = 36500;
+
     /**
      * @return array<string, array{0: string, 1: int}>
      */
@@ -40,6 +44,8 @@ class CalendarPlugin extends Plugin
             'onTwigSiteVariables' => ['onTwigSiteVariables', 0],
             'onPagesInitialized' => ['onPagesInitialized', 0],
             'onSchedulerInitialized' => ['onSchedulerInitialized', 0],
+            'onAdminSave' => ['onAdminSave', 0],
+            'onFlexObjectBeforeSave' => ['onFlexObjectBeforeSave', 0],
         ]);
     }
 
@@ -84,8 +90,12 @@ class CalendarPlugin extends Plugin
 
     public function onTwigInitialized(): void
     {
-        $this->grav['twig']->twig->addFunction(
+        $twig = $this->grav['twig']->twig;
+        $twig->addFunction(
             new TwigFunction('calendar_events', [$this, 'getEvents'])
+        );
+        $twig->addFilter(
+            new TwigFilter('calendar_time', [$this, 'formatTime'])
         );
     }
 
@@ -111,14 +121,19 @@ class CalendarPlugin extends Plugin
     /**
      * Deletes stale event pages at most once a day on front-end requests.
      *
-     * This makes the cleanup work without cron; the scheduler job below is the
-     * preferred route when Grav's scheduler is installed.
+     * Cleanup is opt-in (`cleanup_days` must be greater than 0). The cache is
+     * also the daily guard: without it the front-end fallback would scan every
+     * page on every hit, so in that case only the scheduler job runs.
      */
     public function onPagesInitialized(): void
     {
         $days = $this->cleanupDays();
 
-        if ($days <= 0 || $this->isAdmin()) {
+        if ($days <= 0 || $this->isAdminRequest()) {
+            return;
+        }
+
+        if (!$this->grav['config']->get('system.cache.enabled', true)) {
             return;
         }
 
@@ -128,15 +143,48 @@ class CalendarPlugin extends Plugin
             return;
         }
 
-        $last = (int) $cache->fetch('calendar-cleanup-last');
+        try {
+            $last = (int) $cache->fetch('calendar-cleanup-last');
+        } catch (\Throwable $e) {
+            $this->logError('Calendar cleanup: cannot read the last-run timestamp: ' . $e->getMessage());
+            return;
+        }
 
         if ($last > time() - 86400) {
             return;
         }
 
         $this->cleanupStaleEvents();
+    }
 
-        $cache->save('calendar-cleanup-last', time(), 0);
+    /**
+     * Admin2/API requests do not always register Grav's admin service, so the
+     * plain isAdmin() check is not enough for the cleanup guard.
+     */
+    private function isAdminRequest(): bool
+    {
+        if ($this->isAdmin() || $this->isCli()) {
+            return true;
+        }
+
+        $uri = $this->grav['uri'] ?? null;
+        $route = trim((string)($uri !== null ? $uri->path() : ''), '/');
+
+        foreach (['plugins.admin.route' => 'admin', 'plugins.api.route' => 'api'] as $key => $default) {
+            $prefix = $this->grav['config']->get($key, $default);
+
+            if (!is_string($prefix)) {
+                continue;
+            }
+
+            $prefix = trim($prefix, '/');
+
+            if ($prefix !== '' && ($route === $prefix || strpos($route, $prefix . '/') === 0)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -161,6 +209,23 @@ class CalendarPlugin extends Plugin
     }
 
     /**
+     * Rejects invalid event dates while a page is saved in Admin.
+     */
+    public function onAdminSave(Event $event): void
+    {
+        $page = $event['page'] ?? $event['object'] ?? null;
+        $this->validateEventPage($page);
+    }
+
+    /**
+     * Rejects invalid event dates for Flex pages saved through Admin2/API.
+     */
+    public function onFlexObjectBeforeSave(Event $event): void
+    {
+        $this->validateEventPage($event['object'] ?? null);
+    }
+
+    /**
      * Permanently deletes event pages whose last occurrence is older than the
      * configured number of days. Returns the number of deleted pages.
      */
@@ -178,35 +243,67 @@ class CalendarPlugin extends Plugin
             return 0;
         }
 
-        $tz = new \DateTimeZone($this->grav['config']->get('system.timezone', 'UTC'));
-        $cutoff = (new \DateTimeImmutable('now', $tz))
-            ->modify("-{$days} days")
-            ->setTime(0, 0);
+        $cache = $this->grav['cache'] ?? null;
+        $lock = $this->acquireCleanupLock();
+
+        if ($lock === false || $lock === null) {
+            // Another run holds the lock, or the lock cannot be created. Mark
+            // the attempt so a broken lock does not retry on every request.
+            $this->markCleanupDone($cache);
+            return 0;
+        }
 
         $deleted = 0;
 
-        foreach ($pages->all() as $page) {
-            if (!$page instanceof PageInterface || $page->template() !== 'event') {
-                continue;
+        try {
+            $tz = $this->timezone();
+            $cutoff = (new \DateTimeImmutable('now', $tz))
+                ->modify("-{$days} days")
+                ->setTime(0, 0);
+
+            foreach ($pages->all() as $page) {
+                if (!$page instanceof PageInterface) {
+                    continue;
+                }
+
+                try {
+                    if (!$this->isEventPage($page) || !$page->published() || !$this->isStaleEvent($page, $cutoff, $tz)) {
+                        continue;
+                    }
+
+                    $path = $page->path();
+
+                    if (!is_string($path) || $path === '') {
+                        continue;
+                    }
+
+                    if (Folder::delete($path)) {
+                        $deleted++;
+                        $this->logInfo(sprintf('Calendar cleanup deleted stale event page: %s', $path));
+                    }
+                } catch (\Throwable $e) {
+                    $path = $page->path();
+                    $this->logError(sprintf(
+                        'Calendar cleanup failed for %s: %s',
+                        is_string($path) && $path !== '' ? $path : 'unknown page',
+                        $e->getMessage()
+                    ));
+                }
             }
 
-            if (!$this->isStaleEvent($page, $cutoff, $tz)) {
-                continue;
+        } catch (\Throwable $e) {
+            $this->logError('Calendar cleanup aborted: ' . $e->getMessage());
+        } finally {
+            if ($deleted > 0 && $cache !== null) {
+                try {
+                    $cache->clear();
+                } catch (\Throwable $e) {
+                    $this->logError('Calendar cleanup: could not clear the cache: ' . $e->getMessage());
+                }
             }
 
-            $path = $page->path();
-
-            if (is_string($path) && $path !== '' && Folder::delete($path)) {
-                $deleted++;
-            }
-        }
-
-        if ($deleted > 0) {
-            $cache = $this->grav['cache'] ?? null;
-
-            if ($cache !== null) {
-                $cache->clear();
-            }
+            $this->markCleanupDone($cache);
+            $this->releaseCleanupLock($lock);
         }
 
         return $deleted;
@@ -218,17 +315,45 @@ class CalendarPlugin extends Plugin
     private function isStaleEvent(PageInterface $page, \DateTimeImmutable $cutoff, \DateTimeZone $tz): bool
     {
         $header = $page->header();
-        $start = $this->toDate($this->headerValue($header, 'date', $page->date()), $tz);
+        $rawStart = $this->headerValue($header, 'date');
 
-        if ($start === null) {
+        // An event without a valid explicit start date is never deleted. This
+        // avoids falling back to the file modification time.
+        if (!$this->hasValue($rawStart)) {
             return false;
         }
 
-        $end = $this->toDate($this->headerValue($header, 'end'), $tz);
+        $rawStartDate = $this->toDate($rawStart, $tz);
+
+        if ($rawStartDate === null) {
+            return false;
+        }
+
+        // Use Grav's parsed page date so display and cleanup agree, but let
+        // the explicit header date veto an earlier fallback date.
+        $start = $this->toDate($page->date(), $tz);
+
+        if ($start === null || $rawStartDate > $cutoff || $start > $cutoff) {
+            return false;
+        }
+
+        $rawEnd = $this->headerValue($header, 'end');
+        $end = $this->toDate($rawEnd, $tz);
+
+        if ($this->hasValue($rawEnd) && $end === null) {
+            return false;
+        }
+
         $duration = $end !== null ? max(0, $end->getTimestamp() - $start->getTimestamp()) : 0;
         $last = $end !== null && $end > $start ? $end : $start;
 
-        if ($this->headerValue($header, 'repeat')) {
+        $repeat = $this->headerValue($header, 'repeat');
+
+        if ($repeat && !in_array($repeat, self::REPEAT_VALUES, true)) {
+            return false;
+        }
+
+        if ($repeat) {
             $until = $this->toDate($this->headerValue($header, 'repeat_until'), $tz);
 
             // A series without an end date keeps recurring; never delete it.
@@ -236,27 +361,91 @@ class CalendarPlugin extends Plugin
                 return false;
             }
 
+            // Never let the calculated last occurrence precede the start.
+            if ($until->setTime(0, 0) < $start->setTime(0, 0)) {
+                $until = $start;
+            }
+
             $last = $until->setTime((int) $start->format('H'), (int) $start->format('i'));
 
             if ($duration > 0) {
-                $last = $last->modify("+{$duration} seconds");
+                $extended = $last->modify("+{$duration} seconds");
+
+                if ($extended !== false) {
+                    $last = $extended;
+                }
             }
+        }
+
+        if ($last < $start) {
+            return false;
         }
 
         return $last < $cutoff;
     }
 
-    private function cleanupDays(): int
+    /**
+     * Validates the date fields of an event page before it is saved.
+     *
+     * @param mixed $page
+     */
+    private function validateEventPage($page): void
     {
-        return max(0, (int) $this->config->get('plugins.calendar.cleanup_days', 0));
+        if (!$page instanceof PageInterface || $page->template() !== 'event') {
+            return;
+        }
+
+        $header = $page->header();
+        $tz = $this->timezone();
+
+        $rawStart = $this->headerValue($header, 'date');
+        if ($this->hasValue($rawStart) && $this->toDate($rawStart, $tz) === null) {
+            throw new \RuntimeException('Calendar: the event start date is invalid.');
+        }
+
+        $rawEnd = $this->headerValue($header, 'end');
+        if ($this->hasValue($rawEnd) && $this->toDate($rawEnd, $tz) === null) {
+            throw new \RuntimeException('Calendar: the event end date is invalid.');
+        }
+
+        $repeat = $this->headerValue($header, 'repeat');
+
+        if ($repeat && !in_array($repeat, self::REPEAT_VALUES, true)) {
+            throw new \RuntimeException('Calendar: "Repeats" must be weekly, biweekly, or monthly.');
+        }
+
+        if ($repeat) {
+            $rawUntil = $this->headerValue($header, 'repeat_until');
+            $until = $this->toDate($rawUntil, $tz);
+
+            if ($this->hasValue($rawUntil) && $until === null) {
+                throw new \RuntimeException('Calendar: the "Repeat until" date is invalid.');
+            }
+
+            if ($until !== null) {
+                // Use the header being saved, not Page::date(): the latter may
+                // still hold the pre-save value at this point.
+                $start = $this->hasValue($rawStart)
+                    ? $this->toDate($rawStart, $tz)
+                    : $this->toDate($page->date(), $tz);
+
+                // Compare calendar dates: a date-only repeat end on the start
+                // date is allowed and means "only this occurrence".
+                if ($start !== null && $until->setTime(0, 0) < $start->setTime(0, 0)) {
+                    throw new \RuntimeException('Calendar: "Repeat until" cannot be earlier than the event start date.');
+                }
+            }
+        }
     }
 
     /**
      * Upcoming events of the current page (its children).
      *
+     * @param mixed $limit
+     * @param mixed $horizon
      * @return array<int, array<string, mixed>>
      */
-    public function getEvents(?int $limit = null, ?int $horizon = null): array
+    public function getEvents($limit = null, $horizon = null): array
     {
         $page = $this->grav['page'] ?? null;
 
@@ -267,24 +456,37 @@ class CalendarPlugin extends Plugin
         $config = $this->grav['config'];
         $header = $page->header();
 
-        $limit = $limit ?? (int) $this->headerValue($header, 'limit', $config->get('plugins.calendar.default_limit', 10));
-        $horizon = $horizon ?? (int) $this->headerValue($header, 'horizon_days', $config->get('plugins.calendar.default_horizon_days', 180));
+        $limit = $limit ?? $this->headerValue(
+            $header,
+            'limit',
+            $config->get('plugins.calendar.default_limit', 10)
+        );
+        $horizon = $horizon ?? $this->headerValue(
+            $header,
+            'horizon_days',
+            $config->get('plugins.calendar.default_horizon_days', 180)
+        );
 
-        $limit = max(0, min($limit, 200));
-        $horizon = max(0, min($horizon, 3650));
+        $limit = max(0, min($this->toInt($limit, 10), 200));
+        $horizon = max(0, min($this->toInt($horizon, 180), 3650));
 
         if ($limit === 0) {
             return [];
         }
 
-        $tz = new \DateTimeZone($config->get('system.timezone', 'UTC'));
+        $tz = $this->timezone();
         $now = new \DateTimeImmutable('now', $tz);
         $today = $now->setTime(0, 0);
 
-        $children = $page->collection([
-            'items' => '@self.children',
-            'order' => ['by' => 'date', 'dir' => 'asc'],
-        ]);
+        try {
+            $children = $page->collection([
+                'items' => '@self.children',
+                'order' => ['by' => 'date', 'dir' => 'asc'],
+            ]);
+        } catch (\Throwable $e) {
+            $this->logError('Calendar: could not load child pages: ' . $e->getMessage());
+            return [];
+        }
 
         $rows = [];
 
@@ -293,7 +495,24 @@ class CalendarPlugin extends Plugin
             $dayRows = [];
 
             foreach ($children as $event) {
-                $row = $this->occurrenceOn($event, $day, $now, $horizon, $tz);
+                if (!$event instanceof PageInterface) {
+                    continue;
+                }
+
+                try {
+                    if (!$this->isEventPage($event)) {
+                        continue;
+                    }
+
+                    $row = $this->occurrenceOn($event, $day, $now, $horizon, $tz);
+                } catch (\Throwable $e) {
+                    $this->logError(sprintf(
+                        'Calendar: could not evaluate event page %s: %s',
+                        $event->path() ?? $event->title(),
+                        $e->getMessage()
+                    ));
+                    continue;
+                }
 
                 if ($row !== null) {
                     $dayRows[] = $row;
@@ -340,10 +559,27 @@ class CalendarPlugin extends Plugin
 
         $header = $event->header();
         $repeat = $this->headerValue($header, 'repeat');
-        $until = $this->toDate($this->headerValue($header, 'repeat_until'), $tz)
-            ?? $now->modify("+{$horizon} days")->setTime(23, 59, 59);
 
-        if (!$repeat) {
+        if (!in_array($repeat, self::REPEAT_VALUES, true)) {
+            $repeat = null;
+        }
+
+        $rawUntil = $this->headerValue($header, 'repeat_until');
+        $until = $this->toDate($rawUntil, $tz);
+
+        if ($repeat !== null) {
+            if ($this->hasValue($rawUntil) && $until === null) {
+                // An invalid series end must not hide the event itself.
+                $repeat = null;
+            } elseif ($until === null) {
+                $until = $now->modify("+{$horizon} days")->setTime(23, 59, 59);
+            } elseif ($until->setTime(0, 0) < $start->setTime(0, 0)) {
+                // An invalid series end must not hide the event itself.
+                $repeat = null;
+            }
+        }
+
+        if ($repeat === null) {
             if ($day->format('Y-m-d') !== $start->format('Y-m-d')) {
                 return null;
             }
@@ -389,17 +625,44 @@ class CalendarPlugin extends Plugin
 
         $end = $this->toDate($this->headerValue($header, 'end'), $tz);
         $duration = $end !== null ? max(0, $end->getTimestamp() - $start->getTimestamp()) : 0;
+        $endTime = null;
+
+        if ($duration > 0) {
+            $endTime = $occ->modify("+{$duration} seconds");
+
+            if ($endTime === false) {
+                $endTime = null;
+            }
+        }
 
         return [
             'start' => $occ,
-            'end' => $duration > 0 ? $occ->modify("+{$duration} seconds") : null,
+            'end' => $endTime,
             'title' => $event->title(),
             'url' => $event->url(),
             'location' => $this->headerValue($header, 'location'),
             'summary' => $this->headerValue($header, 'summary'),
-            'recurring' => (bool) $repeat,
+            'recurring' => $repeat !== null,
             'page' => $event,
         ];
+    }
+
+    /**
+     * Formats a date-like value as a time, returning an empty string when the
+     * value is missing or cannot be parsed. Used by the event template so an
+     * invalid `end` field cannot throw a Twig runtime error.
+     *
+     * @param mixed $value
+     */
+    public function formatTime($value): string
+    {
+        if (!$this->hasValue($value)) {
+            return '';
+        }
+
+        $date = $this->toDate($value, $this->timezone());
+
+        return $date !== null ? $date->format('H:i') : '';
     }
 
     /**
@@ -419,24 +682,188 @@ class CalendarPlugin extends Plugin
         return is_object($header) ? ($header->{$key} ?? $default) : $default;
     }
 
+    /**
+     * @param mixed $value
+     */
+    private function hasValue($value): bool
+    {
+        return $value !== null && $value !== '' && $value !== false && $value !== [];
+    }
+
+    /**
+     * @param mixed $value
+     */
+    private function toInt($value, int $default): int
+    {
+        if (is_int($value)) {
+            return $value;
+        }
+
+        if (is_float($value) && is_finite($value)) {
+            return (int) $value;
+        }
+
+        if (is_string($value) && is_numeric(trim($value))) {
+            return (int) trim($value);
+        }
+
+        return $default;
+    }
+
     private function toDate($value, \DateTimeZone $tz): ?\DateTimeImmutable
     {
-        if ($value instanceof \DateTimeInterface) {
-            return (new \DateTimeImmutable('@' . $value->getTimestamp()))->setTimezone($tz);
-        }
-
-        if (is_int($value) || (is_string($value) && ctype_digit($value))) {
-            return (new \DateTimeImmutable('@' . (int) $value))->setTimezone($tz);
-        }
-
-        if (is_string($value) && $value !== '') {
-            try {
-                return new \DateTimeImmutable($value, $tz);
-            } catch (\Exception $e) {
-                return null;
+        try {
+            if ($value instanceof \DateTimeInterface) {
+                return (new \DateTimeImmutable('@' . $value->getTimestamp()))->setTimezone($tz);
             }
+
+            if (is_int($value) || (is_float($value) && is_finite($value))) {
+                return (new \DateTimeImmutable('@' . (int) $value))->setTimezone($tz);
+            }
+
+            if (is_string($value)) {
+                $value = trim($value);
+
+                if ($value === '') {
+                    return null;
+                }
+
+                // Accept Unix timestamps, but not short numeric strings such
+                // as "2027", which are dates/years rather than timestamps.
+                if (preg_match('/^-?\d{9,}$/', $value)) {
+                    return (new \DateTimeImmutable('@' . (int) $value))->setTimezone($tz);
+                }
+
+                return (new \DateTimeImmutable($value, $tz))->setTimezone($tz);
+            }
+        } catch (\Throwable $e) {
+            return null;
         }
 
         return null;
+    }
+
+    private function timezone(): \DateTimeZone
+    {
+        $name = $this->grav['config']->get('system.timezone', 'UTC');
+
+        try {
+            return new \DateTimeZone(is_string($name) && $name !== '' ? $name : 'UTC');
+        } catch (\Throwable $e) {
+            $this->logError('Calendar: invalid system timezone, using UTC: ' . $e->getMessage());
+            return new \DateTimeZone('UTC');
+        }
+    }
+
+    private function cleanupDays(): int
+    {
+        $days = $this->toInt(
+            $this->config->get('plugins.calendar.cleanup_days', 0),
+            0
+        );
+
+        return max(0, min(self::MAX_CLEANUP_DAYS, $days));
+    }
+
+    private function isEventPage(PageInterface $page): bool
+    {
+        return $page->isPage() && $page->template() === 'event';
+    }
+
+    /**
+     * @return resource|false|null Resource on success, false when another run
+     *                              holds the lock, null when the lock cannot be created.
+     */
+    private function acquireCleanupLock()
+    {
+        $locator = $this->grav['locator'] ?? null;
+
+        if ($locator === null) {
+            $this->logError('Calendar cleanup: resource locator is unavailable.');
+            return null;
+        }
+
+        try {
+            $dir = $locator->findResource('user://data/calendar', true, true);
+        } catch (\Throwable $e) {
+            $this->logError('Calendar cleanup: cannot prepare the lock directory: ' . $e->getMessage());
+            return null;
+        }
+
+        if (!is_string($dir) || $dir === '') {
+            $this->logError('Calendar cleanup: cannot resolve the lock directory.');
+            return null;
+        }
+
+        $path = rtrim($dir, '/\\') . '/cleanup.lock';
+        $handle = @fopen($path, 'c');
+
+        if ($handle === false) {
+            $this->logError('Calendar cleanup: cannot open the lock file: ' . $path);
+            return null;
+        }
+
+        if (!@flock($handle, LOCK_EX | LOCK_NB)) {
+            fclose($handle);
+            return false;
+        }
+
+        return $handle;
+    }
+
+    /**
+     * @param resource|false|null $handle
+     */
+    private function releaseCleanupLock($handle): void
+    {
+        if (is_resource($handle)) {
+            @flock($handle, LOCK_UN);
+            fclose($handle);
+        }
+    }
+
+    /**
+     * @param mixed $cache
+     */
+    private function markCleanupDone($cache): void
+    {
+        if ($cache === null) {
+            return;
+        }
+
+        try {
+            $cache->save('calendar-cleanup-last', time(), 0);
+        } catch (\Throwable $e) {
+            $this->logError('Calendar cleanup: cannot save the last-run timestamp: ' . $e->getMessage());
+        }
+    }
+
+    private function logError(string $message): void
+    {
+        $log = $this->grav['log'] ?? null;
+
+        if (is_object($log) && method_exists($log, 'error')) {
+            try {
+                $log->error('[Calendar] ' . $message);
+                return;
+            } catch (\Throwable $e) {
+                // Fall through to error_log().
+            }
+        }
+
+        error_log('[Calendar] ' . $message);
+    }
+
+    private function logInfo(string $message): void
+    {
+        $log = $this->grav['log'] ?? null;
+
+        if (is_object($log) && method_exists($log, 'info')) {
+            try {
+                $log->info('[Calendar] ' . $message);
+            } catch (\Throwable $e) {
+                // Logging must never break cleanup.
+            }
+        }
     }
 }

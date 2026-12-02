@@ -5,6 +5,7 @@
 {% set rows = calendar_events() %}
 
 <h1>{{ page.title }}</h1>
+{# Page body is trusted author content; see README security section. #}
 {{ page.content|raw }}
 
 <ul class="agenda">
