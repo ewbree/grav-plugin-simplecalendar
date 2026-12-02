@@ -1,0 +1,55 @@
+title: Kalender
+
+form:
+  fields:
+    tabs:
+      type: tabs
+      active: 1
+      fields:
+        content:
+          type: tab
+          title: Kalender
+          fields:
+            header.title:
+              type: text
+              label: Titel
+
+            header.limit:
+              type: number
+              label: Aantal regels
+              help: 'Hoeveel komende activiteiten je maximaal toont.'
+              default: 10
+              min: 1
+
+            header.horizon_days:
+              type: number
+              label: Horizon (dagen)
+              help: 'Hoe ver vooruit wordt gezocht naar activiteiten.'
+              default: 180
+              min: 1
+
+            content:
+              type: markdown
+              label: Inleiding
+
+        options:
+          type: tab
+          title: Opties
+          fields:
+            header.visible:
+              type: toggle
+              label: Zichtbaar in menu
+              highlight: 1
+              default: 1
+              options:
+                1: Ja
+                0: Nee
+
+            header.published:
+              type: toggle
+              label: Gepubliceerd
+              highlight: 1
+              default: 1
+              options:
+                1: Ja
+                0: Nee

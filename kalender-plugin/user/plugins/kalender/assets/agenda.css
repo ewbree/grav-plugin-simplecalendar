@@ -1,0 +1,48 @@
+/* Kalender-plugin: basisopmaak voor de agendalijst.
+   Uitzetten via Admin → Plugins → Kalender → "CSS automatisch laden". */
+
+.agenda {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.agenda__row {
+  display: flex;
+  gap: 1rem;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid #e5e5e5;
+}
+
+.agenda__date {
+  display: block;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.agenda__time {
+  color: #666;
+  font-variant-numeric: tabular-nums;
+}
+
+.agenda__title {
+  font-weight: 600;
+}
+
+.agenda__loc {
+  color: #666;
+  margin-left: 0.5rem;
+}
+
+.agenda__summary {
+  margin: 0.25rem 0 0;
+}
+
+.event__when,
+.event__where {
+  color: #666;
+}
+
+.event__files {
+  margin-top: 1rem;
+}

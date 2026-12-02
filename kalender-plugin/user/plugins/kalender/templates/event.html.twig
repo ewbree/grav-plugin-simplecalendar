@@ -1,0 +1,27 @@
+{% extends 'partials/base.html.twig' %}
+
+{% block content %}
+{% set months = ['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'] %}
+<article class="event">
+  <h1>{{ page.title }}</h1>
+
+  <p class="event__when">
+    {{ months[page.date|date('n') - 1] }} {{ page.date|date('j') }},
+    {{ page.date|date('H:i') }}{% if page.header.end %}–{{ page.header.end|date('H:i') }}{% endif %}
+  </p>
+
+  {% if page.header.location %}
+    <p class="event__where">{{ page.header.location }}</p>
+  {% endif %}
+
+  {{ page.content|raw }}
+
+  {% if page.media.files|length %}
+    <ul class="event__files">
+      {% for file in page.media.files %}
+        <li><a href="{{ file.url }}" download>{{ file.filename }}</a></li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+</article>
+{% endblock %}

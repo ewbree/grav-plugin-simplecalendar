@@ -1,0 +1,73 @@
+title: Event
+
+form:
+  fields:
+    tabs:
+      type: tabs
+      active: 1
+      fields:
+        content:
+          type: tab
+          title: Activiteit
+          fields:
+            header.title:
+              type: text
+              label: Titel
+
+            header.date:
+              type: datetime
+              label: Start
+              required: true
+
+            header.end:
+              type: datetime
+              label: Einde
+
+            header.location:
+              type: text
+              label: Locatie
+
+            header.summary:
+              type: textarea
+              label: Korte beschrijving
+              rows: 2
+
+            header.repeat:
+              type: select
+              label: Herhaalt
+              options:
+                '': Eenmalig
+                weekly: Wekelijks
+                biweekly: Tweewekelijks
+                monthly: Maandelijks
+
+            header.repeat_until:
+              type: datetime
+              label: Herhalen tot
+              help: 'Leeg laten = tot de horizon van de kalenderpagina.'
+
+            content:
+              type: markdown
+              label: Beschrijving
+
+        options:
+          type: tab
+          title: Opties
+          fields:
+            header.visible:
+              type: toggle
+              label: Zichtbaar in menu
+              highlight: 0
+              default: 0
+              options:
+                1: Ja
+                0: Nee
+
+            header.published:
+              type: toggle
+              label: Gepubliceerd
+              highlight: 1
+              default: 1
+              options:
+                1: Ja
+                0: Nee
