@@ -1,5 +1,5 @@
 name: Calendar
-slug: kalender
+slug: calendar
 type: plugin
 version: 1.0.2
 description: "Simple calendar: one Grav page per event, recurring events, without a database and without .ics files."

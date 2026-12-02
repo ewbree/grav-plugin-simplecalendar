@@ -12,9 +12,9 @@ use Twig\TwigFunction;
  *
  * No database and no .ics: every event is an ordinary Grav page with a date.
  * Recurring events are expanded here and passed to the templates as the
- * Twig function `kalender_events()`.
+ * Twig function `calendar_events()`.
  */
-class KalenderPlugin extends Plugin
+class CalendarPlugin extends Plugin
 {
     /**
      * @return array<string, array{0: string, 1: int}>
@@ -45,7 +45,7 @@ class KalenderPlugin extends Plugin
         $types = $this->eventTypes($event);
 
         if ($types !== null) {
-            $types->scanBlueprints('plugin://kalender/blueprints');
+            $types->scanBlueprints('plugin://calendar/blueprints');
         }
     }
 
@@ -54,7 +54,7 @@ class KalenderPlugin extends Plugin
         $types = $this->eventTypes($event);
 
         if ($types !== null) {
-            $types->scanTemplates('plugin://kalender/templates');
+            $types->scanTemplates('plugin://calendar/templates');
         }
     }
 
@@ -82,7 +82,7 @@ class KalenderPlugin extends Plugin
     public function onTwigInitialized(): void
     {
         $this->grav['twig']->twig->addFunction(
-            new TwigFunction('kalender_events', [$this, 'getEvents'])
+            new TwigFunction('calendar_events', [$this, 'getEvents'])
         );
     }
 
@@ -92,17 +92,17 @@ class KalenderPlugin extends Plugin
             return;
         }
 
-        if (!$this->config->get('plugins.kalender.load_css', true)) {
+        if (!$this->config->get('plugins.calendar.load_css', true)) {
             return;
         }
 
         $page = $this->grav['page'] ?? null;
 
-        if (!$page instanceof PageInterface || !in_array($page->template(), ['kalender', 'event'], true)) {
+        if (!$page instanceof PageInterface || !in_array($page->template(), ['calendar', 'event'], true)) {
             return;
         }
 
-        $this->grav['assets']->addCss('plugin://kalender/assets/agenda.css');
+        $this->grav['assets']->addCss('plugin://calendar/assets/agenda.css');
     }
 
     /**
@@ -121,8 +121,8 @@ class KalenderPlugin extends Plugin
         $config = $this->grav['config'];
         $header = $page->header();
 
-        $limit = $limit ?? (int) $this->headerValue($header, 'limit', $config->get('plugins.kalender.default_limit', 10));
-        $horizon = $horizon ?? (int) $this->headerValue($header, 'horizon_days', $config->get('plugins.kalender.default_horizon_days', 180));
+        $limit = $limit ?? (int) $this->headerValue($header, 'limit', $config->get('plugins.calendar.default_limit', 10));
+        $horizon = $horizon ?? (int) $this->headerValue($header, 'horizon_days', $config->get('plugins.calendar.default_horizon_days', 180));
 
         $limit = max(0, min($limit, 200));
         $horizon = max(0, min($horizon, 3650));

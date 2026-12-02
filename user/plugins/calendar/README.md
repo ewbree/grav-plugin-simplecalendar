@@ -5,17 +5,17 @@ Simple calendar based on ordinary Grav pages. No database, no
 
 ## What it does
 
-- Templates `kalender` and `event` are provided by the plugin.
+- Templates `calendar` and `event` are provided by the plugin.
 - Blueprints provide input fields in Admin (date, time, location,
   short description, recurrence).
-- `kalender_events()` in Twig returns the upcoming events, including
+- `calendar_events()` in Twig returns the upcoming events, including
   expanded recurrences.
 - CSS is loaded automatically (can be turned off in the plugin settings).
 
 ## Twig
 
 ```twig
-{% for row in kalender_events() %}
+{% for row in calendar_events() %}
   {{ row.start|date('d-m-Y H:i') }} — {{ row.title }}
 {% endfor %}
 ```
@@ -23,7 +23,7 @@ Simple calendar based on ordinary Grav pages. No database, no
 Or with custom values:
 
 ```twig
-{% set rows = kalender_events(5, 365) %}
+{% set rows = calendar_events(5, 365) %}
 ```
 
 `row` contains: `start`, `end`, `title`, `url`, `location`, `summary`,
@@ -39,7 +39,7 @@ Or with custom values:
 
 ## Configuration
 
-`user/config/plugins/kalender.yaml` or Admin → Plugins → Calendar:
+`user/config/plugins/calendar.yaml` or Admin → Plugins → Calendar:
 
 ```yaml
 enabled: true

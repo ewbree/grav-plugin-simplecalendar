@@ -5,32 +5,32 @@ One plugin, no theme changes, no `.ics`, no database.
 This directory is a copy of the Grav structure:
 
 ```
-kalender-plugin/
+calendar-plugin/
 ├── README.md
-├── kalender-plugin-1.0.2.zip          ← ready-to-use plugin zip
+├── calendar-plugin-1.0.2.zip          ← ready-to-use plugin zip
 └── user/
-    ├── plugins/kalender/              ← the plugin itself
+    ├── plugins/calendar/              ← the plugin itself
     │   ├── blueprints.yaml
-    │   ├── kalender.yaml
-    │   ├── kalender.php
+    │   ├── calendar.yaml
+    │   ├── calendar.php
     │   ├── blueprints/event.yaml
-    │   ├── blueprints/kalender.yaml
-    │   ├── templates/kalender.html.twig
+    │   ├── blueprints/calendar.yaml
+    │   ├── templates/calendar.html.twig
     │   ├── templates/event.html.twig
     │   └── assets/agenda.css
-    └── pages/03.kalender/             ← example content
-        ├── kalender.md
-        ├── clubavond/event.md
-        └── 2027-04-10-lente-feest/event.md
+    └── pages/03.calendar/             ← example content
+        ├── calendar.md
+        ├── club-night/event.md
+        └── 2027-04-10-spring-festival/event.md
 ```
 
 ## Installing
 
-1. **Plugin**: copy `user/plugins/kalender/` to `user/plugins/kalender/`
+1. **Plugin**: copy `user/plugins/calendar/` to `user/plugins/calendar/`
    on your site.
-   Or: `mkdir -p user/plugins/kalender && unzip kalender-plugin-1.0.2.zip -d user/plugins/kalender`
+   Or: `mkdir -p user/plugins/calendar && unzip calendar-plugin-1.0.2.zip -d user/plugins/calendar`
    (or Admin → Plugins → Install).
-2. **Content**: copy `user/pages/03.kalender/` to `user/pages/03.kalender/`.
+2. **Content**: copy `user/pages/03.calendar/` to `user/pages/03.calendar/`.
    You may change the number `03`; the directory name does not matter.
 3. **Clear the cache**: `bin/grav cache`.
 4. **Check**: Admin → Plugins → Calendar is listed there and active.
@@ -41,7 +41,7 @@ Your theme is left untouched: the templates and blueprints come from the plugin.
 
 ## What you should see
 
-The example page `/kalender` shows 10 rows: nine club nights
+The example page `/calendar` shows 10 rows: nine club nights
 (Thu 3 Dec through Thu 28 Jan) and the Spring Festival on 10 April.
 
 ## Adding an activity
@@ -49,7 +49,7 @@ The example page `/kalender` shows 10 rows: nine club nights
 **Via Admin**: Pages → Calendar → New → template **Event**. You get
 fields for title, start, end, location, short description, and recurrence.
 
-**Or by hand**: create a directory in `03.kalender/`, e.g.
+**Or by hand**: create a directory in `03.calendar/`, e.g.
 `2027-05-03-open-day/`, containing an `event.md`:
 
 ```yaml
@@ -96,7 +96,7 @@ Defaults for all calendar pages: Admin → Plugins → Calendar
 
 ## How it works
 
-The plugin provides the `kalender` and `event` templates and their
+The plugin provides the `calendar` and `event` templates and their
 blueprints. When rendering, it walks forward day by day (up to
 `horizon_days`) and checks for each activity whether it falls on that day —
 once on its own date, or according to `repeat`. The first `limit` matches are
@@ -114,13 +114,13 @@ up to date without cache settings.
 
 ## Cleaning up
 
-You can delete the earlier `kalender/` directory (the version with theme
+You can delete the earlier `calendar/` directory (the version with theme
 templates); this plugin fully replaces it.
 
-To remove: disable the plugin in Admin, delete `user/plugins/kalender/`, and
-optionally `user/config/plugins/kalender.yaml`. The pages remain.
+To remove: disable the plugin in Admin, delete `user/plugins/calendar/`, and
+optionally `user/config/plugins/calendar.yaml`. The pages remain.
 
 ## Before publishing
 
-`user/plugins/kalender/blueprints.yaml` contains `author.name: Your name`.
+`user/plugins/calendar/blueprints.yaml` contains `author.name: Your name`.
 Change that if you share the plugin.
