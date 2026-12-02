@@ -44,7 +44,7 @@ form:
             header.repeat_until:
               type: datetime
               label: Repeat until
-              help: 'Leave empty = until the horizon of the calendar page.'
+              help: 'Must be on or after the start date. Leave empty for an open-ended series (shown up to the calendar horizon).'
 
             content:
               type: markdown
@@ -71,3 +71,15 @@ form:
               options:
                 1: Yes
                 0: No
+
+        advanced:
+          type: tab
+          title: Advanced
+          fields:
+            name:
+              type: select
+              classes: fancy
+              label: Page template
+              help: 'The template used to render this page. Changing it renames the page file (for example event.md).'
+              default: event
+              data-options@: '\Grav\Common\Page\Pages::pageTypes'

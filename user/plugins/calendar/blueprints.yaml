@@ -1,5 +1,5 @@
 name: Calendar
-slug: kalender
+slug: calendar
 type: plugin
 version: 1.0.2
 description: "Simple calendar: one Grav page per event, recurring events, without a database and without .ics files."
@@ -65,3 +65,11 @@ form:
               help: 'How far ahead is searched when a page has no "horizon_days".'
               default: 180
               min: 1
+
+            cleanup_days:
+              type: number
+              label: Delete past events after (days)
+              help: 'Off by default. Set a positive number to permanently delete event pages this many days after their last occurrence. The whole page folder, including media, is deleted. Set to 0 to keep events forever.'
+              default: 0
+              min: 0
+              max: 36500

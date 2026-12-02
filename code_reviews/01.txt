@@ -1,0 +1,23 @@
+
+Optimizations > main
+
+GPT-6 Luna found:
+
+Finding
+- [P2] Reject dates that PHP silently normalizes — user/plugins/calendar/calendar.php:737
+DateTimeImmutable can accept impossible dates such as 2027-02-30 with a warning and normalize them into March. Since toDate() only catches exceptions, Admin validation treats these values as valid, and cleanup may use the normalized date. Check DateTimeImmutable::getLastErrors() and reject values with warnings or errors.
+I couldn’t run PHP lint or tests because PHP isn’t installed in the environment.
+
+Try it with a throwaway event so you don’t affect real content:
+1. In Grav Admin, open Pages → Calendar → Add → Event.
+2. In Start, try entering 2027-02-30 19:30 directly, then save.
+3. Reopen the event and check whether Admin accepted it or changed it to a date in March.
+Keep automatic cleanup disabled during the test (cleanup_days: 0). If the date picker blocks or normalizes the value before saving, the standard Admin form can’t reproduce this case—the plugin only sees the value Admin submits. You’d need an Admin raw-header editor, if available, or a test page edited outside the form.
+
+
+Own finding:
+Couldn't fully replicate. Needs verification.
+
+
+Priority:
+Low
