@@ -94,6 +94,18 @@ horizon_days: 180    # how far ahead to search
 Defaults for all calendar pages: Admin → Plugins → Calendar
 (`default_limit`, `default_horizon_days`, `load_css`).
 
+Past events are deleted automatically after a configurable number of days
+(`cleanup_days`, default 30). Set it to `0` to keep event pages forever. The
+last occurrence of a recurring event comes from `repeat_until`; a recurring
+event without `repeat_until` is never deleted.
+
+## Changing a page template
+
+Open the page in Admin and use the **Advanced** tab → **Page template**
+dropdown. This is the standard Grav template selector: changing it renames
+the page file (for example `calendar.md`), so the page uses another template
+from then on.
+
 ## How it works
 
 The plugin provides the `calendar` and `event` templates and their

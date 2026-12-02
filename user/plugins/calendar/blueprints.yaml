@@ -65,3 +65,10 @@ form:
               help: 'How far ahead is searched when a page has no "horizon_days".'
               default: 180
               min: 1
+
+            cleanup_days:
+              type: number
+              label: Delete past events after (days)
+              help: 'Event pages are permanently deleted this many days after their last occurrence. Set to 0 to keep them forever.'
+              default: 30
+              min: 0

@@ -2,6 +2,7 @@
 
 namespace Grav\Plugin;
 
+use Grav\Common\Filesystem\Folder;
 use Grav\Common\Page\Interfaces\PageInterface;
 use Grav\Common\Plugin;
 use RocketTheme\Toolbox\Event\Event;
@@ -37,6 +38,8 @@ class CalendarPlugin extends Plugin
             'onTwigTemplatePaths' => ['onTwigTemplatePaths', 0],
             'onTwigInitialized' => ['onTwigInitialized', 0],
             'onTwigSiteVariables' => ['onTwigSiteVariables', 0],
+            'onPagesInitialized' => ['onPagesInitialized', 0],
+            'onSchedulerInitialized' => ['onSchedulerInitialized', 0],
         ]);
     }
 
@@ -103,6 +106,149 @@ class CalendarPlugin extends Plugin
         }
 
         $this->grav['assets']->addCss('plugin://calendar/assets/agenda.css');
+    }
+
+    /**
+     * Deletes stale event pages at most once a day on front-end requests.
+     *
+     * This makes the cleanup work without cron; the scheduler job below is the
+     * preferred route when Grav's scheduler is installed.
+     */
+    public function onPagesInitialized(): void
+    {
+        $days = $this->cleanupDays();
+
+        if ($days <= 0 || $this->isAdmin()) {
+            return;
+        }
+
+        $cache = $this->grav['cache'] ?? null;
+
+        if ($cache === null) {
+            return;
+        }
+
+        $last = (int) $cache->fetch('calendar-cleanup-last');
+
+        if ($last > time() - 86400) {
+            return;
+        }
+
+        $this->cleanupStaleEvents();
+
+        $cache->save('calendar-cleanup-last', time(), 0);
+    }
+
+    /**
+     * Registers the daily cleanup job with the Grav scheduler.
+     */
+    public function onSchedulerInitialized(Event $event): void
+    {
+        if ($this->cleanupDays() <= 0) {
+            return;
+        }
+
+        $scheduler = $event['scheduler'] ?? null;
+
+        if ($scheduler === null) {
+            return;
+        }
+
+        $job = $scheduler->addFunction([$this, 'cleanupStaleEvents'], [], 'calendar-cleanup');
+        $job->at('15 3 * * *');
+        $job->output('logs/calendar-cleanup.out');
+        $job->backlink('/plugins/calendar');
+    }
+
+    /**
+     * Permanently deletes event pages whose last occurrence is older than the
+     * configured number of days. Returns the number of deleted pages.
+     */
+    public function cleanupStaleEvents(): int
+    {
+        $days = $this->cleanupDays();
+
+        if ($days <= 0) {
+            return 0;
+        }
+
+        $pages = $this->grav['pages'] ?? null;
+
+        if ($pages === null) {
+            return 0;
+        }
+
+        $tz = new \DateTimeZone($this->grav['config']->get('system.timezone', 'UTC'));
+        $cutoff = (new \DateTimeImmutable('now', $tz))
+            ->modify("-{$days} days")
+            ->setTime(0, 0);
+
+        $deleted = 0;
+
+        foreach ($pages->all() as $page) {
+            if (!$page instanceof PageInterface || $page->template() !== 'event') {
+                continue;
+            }
+
+            if (!$this->isStaleEvent($page, $cutoff, $tz)) {
+                continue;
+            }
+
+            $path = $page->path();
+
+            if (is_string($path) && $path !== '' && Folder::delete($path)) {
+                $deleted++;
+            }
+        }
+
+        if ($deleted > 0) {
+            $cache = $this->grav['cache'] ?? null;
+
+            if ($cache !== null) {
+                $cache->clear();
+            }
+        }
+
+        return $deleted;
+    }
+
+    /**
+     * Determines whether an event's last occurrence lies before the cutoff.
+     */
+    private function isStaleEvent(PageInterface $page, \DateTimeImmutable $cutoff, \DateTimeZone $tz): bool
+    {
+        $header = $page->header();
+        $start = $this->toDate($this->headerValue($header, 'date', $page->date()), $tz);
+
+        if ($start === null) {
+            return false;
+        }
+
+        $end = $this->toDate($this->headerValue($header, 'end'), $tz);
+        $duration = $end !== null ? max(0, $end->getTimestamp() - $start->getTimestamp()) : 0;
+        $last = $end !== null && $end > $start ? $end : $start;
+
+        if ($this->headerValue($header, 'repeat')) {
+            $until = $this->toDate($this->headerValue($header, 'repeat_until'), $tz);
+
+            // A series without an end date keeps recurring; never delete it.
+            if ($until === null) {
+                return false;
+            }
+
+            $last = $until->setTime((int) $start->format('H'), (int) $start->format('i'));
+
+            if ($duration > 0) {
+                $last = $last->modify("+{$duration} seconds");
+            }
+        }
+
+        return $last < $cutoff;
+    }
+
+    private function cleanupDays(): int
+    {
+        return max(0, (int) $this->config->get('plugins.calendar.cleanup_days', 0));
     }
 
     /**

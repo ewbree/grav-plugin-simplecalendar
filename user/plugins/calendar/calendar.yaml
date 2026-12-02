@@ -2,3 +2,4 @@ enabled: true
 load_css: true
 default_limit: 10
 default_horizon_days: 180
+cleanup_days: 30
