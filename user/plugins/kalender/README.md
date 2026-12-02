@@ -1,16 +1,16 @@
-# Kalender — Grav-plugin
+# Calendar — Grav plugin
 
-Eenvoudige kalender op basis van gewone Grav-pagina's. Geen database, geen
-`.ics`, geen sync en geen aanpassingen aan je thema.
+Simple calendar based on ordinary Grav pages. No database, no
+`.ics`, no sync and no changes to your theme.
 
-## Wat het doet
+## What it does
 
-- Templates `kalender` en `event` worden door de plugin geleverd.
-- Blueprints zorgen voor invoervelden in Admin (datum, tijd, locatie,
-  korte beschrijving, herhaling).
-- `kalender_events()` in Twig geeft de eerstvolgende activiteiten, inclusief
-  uitgevouwen herhalingen.
-- CSS wordt automatisch geladen (uit te zetten in de plugininstellingen).
+- Templates `kalender` and `event` are provided by the plugin.
+- Blueprints provide input fields in Admin (date, time, location,
+  short description, recurrence).
+- `kalender_events()` in Twig returns the upcoming events, including
+  expanded recurrences.
+- CSS is loaded automatically (can be turned off in the plugin settings).
 
 ## Twig
 
@@ -20,26 +20,26 @@ Eenvoudige kalender op basis van gewone Grav-pagina's. Geen database, geen
 {% endfor %}
 ```
 
-Of met eigen waarden:
+Or with custom values:
 
 ```twig
 {% set rows = kalender_events(5, 365) %}
 ```
 
-`row` bevat: `start`, `end`, `title`, `url`, `location`, `summary`,
+`row` contains: `start`, `end`, `title`, `url`, `location`, `summary`,
 `recurring`, `page`.
 
-## Herhaling
+## Recurrence
 
-`repeat: weekly | biweekly | monthly`, optioneel met `repeat_until`.
+`repeat: weekly | biweekly | monthly`, optionally with `repeat_until`.
 
-- Wekelijks/tweewekelijks: dezelfde weekdag.
-- Maandelijks: dezelfde dag van de maand; maanden zonder die dag worden
-  overgeslagen.
+- Weekly/biweekly: the same weekday.
+- Monthly: the same day of the month; months without that day are
+  skipped.
 
-## Configuratie
+## Configuration
 
-`user/config/plugins/kalender.yaml` of Admin → Plugins → Kalender:
+`user/config/plugins/kalender.yaml` or Admin → Plugins → Calendar:
 
 ```yaml
 enabled: true
@@ -48,4 +48,4 @@ default_limit: 10
 default_horizon_days: 180
 ```
 
-Per kalenderpagina overschrijfbaar met `limit` en `horizon_days`.
+Can be overridden per calendar page with `limit` and `horizon_days`.

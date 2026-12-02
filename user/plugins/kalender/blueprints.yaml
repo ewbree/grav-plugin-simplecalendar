@@ -1,11 +1,11 @@
-name: Kalender
+name: Calendar
 slug: kalender
 type: plugin
 version: 1.0.2
-description: "Eenvoudige kalender: één Grav-pagina per activiteit, terugkerende activiteiten, zonder database en zonder .ics-bestanden."
+description: "Simple calendar: one Grav page per event, recurring events, without a database and without .ics files."
 icon: calendar
 author:
-  name: Jouw naam
+  name: Your name
   url: ''
 homepage: ''
 license: MIT
@@ -27,41 +27,41 @@ form:
       fields:
         settings:
           type: tab
-          title: Instellingen
+          title: Settings
           fields:
             enabled:
               type: toggle
-              label: Plugin actief
+              label: Plugin enabled
               highlight: 1
               default: 1
               options:
-                1: Ja
-                0: Nee
+                1: Yes
+                0: No
               validate:
                 type: bool
 
             load_css:
               type: toggle
-              label: CSS automatisch laden
-              help: 'Zet uit als je thema de agenda zelf opmaakt.'
+              label: Load CSS automatically
+              help: 'Turn off if your theme styles the agenda itself.'
               highlight: 1
               default: 1
               options:
-                1: Ja
-                0: Nee
+                1: Yes
+                0: No
               validate:
                 type: bool
 
             default_limit:
               type: number
-              label: Standaard aantal regels
-              help: 'Per kalenderpagina te overschrijven met "limit".'
+              label: Default number of rows
+              help: 'Can be overridden per calendar page with "limit".'
               default: 10
               min: 1
 
             default_horizon_days:
               type: number
-              label: Standaard horizon (dagen)
-              help: 'Hoe ver vooruit wordt gezocht als een pagina geen "horizon_days" heeft.'
+              label: Default horizon (days)
+              help: 'How far ahead is searched when a page has no "horizon_days".'
               default: 180
               min: 1

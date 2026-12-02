@@ -8,11 +8,11 @@ form:
       fields:
         content:
           type: tab
-          title: Activiteit
+          title: Event
           fields:
             header.title:
               type: text
-              label: Titel
+              label: Title
 
             header.date:
               type: datetime
@@ -21,53 +21,53 @@ form:
 
             header.end:
               type: datetime
-              label: Einde
+              label: End
 
             header.location:
               type: text
-              label: Locatie
+              label: Location
 
             header.summary:
               type: textarea
-              label: Korte beschrijving
+              label: Short description
               rows: 2
 
             header.repeat:
               type: select
-              label: Herhaalt
+              label: Repeats
               options:
-                '': Eenmalig
-                weekly: Wekelijks
-                biweekly: Tweewekelijks
-                monthly: Maandelijks
+                '': One-time
+                weekly: Weekly
+                biweekly: Biweekly
+                monthly: Monthly
 
             header.repeat_until:
               type: datetime
-              label: Herhalen tot
-              help: 'Leeg laten = tot de horizon van de kalenderpagina.'
+              label: Repeat until
+              help: 'Leave empty = until the horizon of the calendar page.'
 
             content:
               type: markdown
-              label: Beschrijving
+              label: Description
 
         options:
           type: tab
-          title: Opties
+          title: Options
           fields:
             header.visible:
               type: toggle
-              label: Zichtbaar in menu
+              label: Visible in menu
               highlight: 0
               default: 0
               options:
-                1: Ja
-                0: Nee
+                1: Yes
+                0: No
 
             header.published:
               type: toggle
-              label: Gepubliceerd
+              label: Published
               highlight: 1
               default: 1
               options:
-                1: Ja
-                0: Nee
+                1: Yes
+                0: No

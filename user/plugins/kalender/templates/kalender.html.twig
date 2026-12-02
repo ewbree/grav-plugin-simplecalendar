@@ -1,7 +1,7 @@
 {% extends 'partials/base.html.twig' %}
 
 {% block content %}
-{% set months = ['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'] %}
+{% set months = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'] %}
 {% set rows = kalender_events() %}
 
 <h1>{{ page.title }}</h1>
@@ -23,5 +23,5 @@
 {% endfor %}
 </ul>
 
-{% if rows is empty %}<p>Er staan nog geen activiteiten gepland.</p>{% endif %}
+{% if rows is empty %}<p>No events are scheduled yet.</p>{% endif %}
 {% endblock %}

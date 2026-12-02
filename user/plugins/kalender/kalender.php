@@ -8,11 +8,11 @@ use RocketTheme\Toolbox\Event\Event;
 use Twig\TwigFunction;
 
 /**
- * Kalender — eenvoudige, pagina-gebaseerde kalender.
+ * Calendar — simple, page-based calendar.
  *
- * Geen database en geen .ics: elke activiteit is een gewone Grav-pagina met
- * een datum. Terugkerende activiteiten worden hier uitgevouwen en als
- * Twig-functie `kalender_events()` aan de templates gegeven.
+ * No database and no .ics: every event is an ordinary Grav page with a date.
+ * Recurring events are expanded here and passed to the templates as the
+ * Twig function `kalender_events()`.
  */
 class KalenderPlugin extends Plugin
 {
@@ -28,9 +28,9 @@ class KalenderPlugin extends Plugin
 
     public function onPluginsInitialized(): void
     {
-        // Niet achter isAdmin() zetten: Admin2/API-verzoeken registreren geen
-        // 'admin'-service, waardoor de templates en blueprints dan niet in de
-        // templatelijst van de nieuwe Admin zouden verschijnen.
+        // Do not put this behind isAdmin(): Admin2/API requests do not register
+        // an 'admin' service, which would mean the templates and blueprints no
+        // longer appear in the template list of the new Admin.
         $this->enable([
             'onGetPageBlueprints' => ['onGetPageBlueprints', 0],
             'onGetPageTemplates' => ['onGetPageTemplates', 0],
@@ -59,9 +59,9 @@ class KalenderPlugin extends Plugin
     }
 
     /**
-     * Grav 2 gebruikt TypesEvent met een publieke $types-property; de
-     * ArrayAccess van Event leest alleen zijn interne $items. Vandaar eerst de
-     * property, met array-access als fallback voor oudere versies.
+     * Grav 2 uses TypesEvent with a public $types property; the ArrayAccess
+     * of Event only reads its internal $items. Hence the property first, with
+     * array access as a fallback for older versions.
      *
      * @return mixed
      */
@@ -106,7 +106,7 @@ class KalenderPlugin extends Plugin
     }
 
     /**
-     * Eerstvolgende activiteiten van de huidige pagina (de kinderen).
+     * Upcoming events of the current page (its children).
      *
      * @return array<int, array<string, mixed>>
      */
@@ -175,7 +175,7 @@ class KalenderPlugin extends Plugin
     }
 
     /**
-     * Bepaalt of een activiteit op deze dag valt en geeft de rij terug.
+     * Determines whether an event falls on this day and returns the row.
      *
      * @return array<string, mixed>|null
      */
@@ -257,8 +257,8 @@ class KalenderPlugin extends Plugin
     }
 
     /**
-     * Leest een headerveld op dezelfde manier uit klassieke pagina's (stdClass)
-     * en Flex-pagina's (Header, ArrayAccess).
+     * Reads a header field in the same way from classic pages (stdClass)
+     * and Flex pages (Header, ArrayAccess).
      *
      * @param mixed $header
      * @param mixed $default

@@ -1,4 +1,4 @@
-title: Kalender
+title: Calendar
 
 form:
   fields:
@@ -8,48 +8,48 @@ form:
       fields:
         content:
           type: tab
-          title: Kalender
+          title: Calendar
           fields:
             header.title:
               type: text
-              label: Titel
+              label: Title
 
             header.limit:
               type: number
-              label: Aantal regels
-              help: 'Hoeveel komende activiteiten je maximaal toont.'
+              label: Number of rows
+              help: 'The maximum number of upcoming events to show.'
               default: 10
               min: 1
 
             header.horizon_days:
               type: number
-              label: Horizon (dagen)
-              help: 'Hoe ver vooruit wordt gezocht naar activiteiten.'
+              label: Horizon (days)
+              help: 'How far ahead to search for events.'
               default: 180
               min: 1
 
             content:
               type: markdown
-              label: Inleiding
+              label: Introduction
 
         options:
           type: tab
-          title: Opties
+          title: Options
           fields:
             header.visible:
               type: toggle
-              label: Zichtbaar in menu
+              label: Visible in menu
               highlight: 1
               default: 1
               options:
-                1: Ja
-                0: Nee
+                1: Yes
+                0: No
 
             header.published:
               type: toggle
-              label: Gepubliceerd
+              label: Published
               highlight: 1
               default: 1
               options:
-                1: Ja
-                0: Nee
+                1: Yes
+                0: No

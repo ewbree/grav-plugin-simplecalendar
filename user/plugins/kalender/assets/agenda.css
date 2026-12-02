@@ -1,5 +1,5 @@
-/* Kalender-plugin: basisopmaak voor de agendalijst.
-   Uitzetten via Admin → Plugins → Kalender → "CSS automatisch laden". */
+/* Calendar plugin: base styling for the agenda list.
+   Turn off via Admin → Plugins → Calendar → "Load CSS automatically". */
 
 .agenda {
   list-style: none;
