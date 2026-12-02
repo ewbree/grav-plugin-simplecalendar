@@ -1,0 +1,23 @@
+
+Security review of main:
+
+GPT-6 Luna found:
+
+I found two security-relevant issues, both conditional:
+
+1.
+    Stored XSS if page editors aren’t fully trusted — Medium, context-dependent.
+    calendar.html.twig:9 and event.html.twig:19 render page content with |raw. An editor who can add content could include active HTML or JavaScript that runs for visitors viewing that page. The plugin README warns that authors must be trusted, so this is a documented design trade-off. Keep page-edit permissions restricted, or sanitize rendered HTML with an allowlist if less-trusted contributors need access.
+
+    Visitors can be targets, but they can’t inject the content through this plugin.
+    The XSS risk requires someone to add malicious page content.
+    The plugin has no public editing or submission form, so with only two trusted maintainers managing pages, ordinary visitors have no direct way to exploit it.
+    A visitor’s browser would run the script only if malicious content had already been saved—through a compromised maintainer account or another content-ingestion path, for example.
+
+
+2.
+    Impossible dates can pass validation and lead to permanent deletion — Low; only when cleanup is enabled.
+    In calendar.php:737, DateTimeImmutable parsing warnings aren’t checked. PHP can normalize an impossible date (for example, an invalid day in a month) instead of throwing. Admin validation then accepts it, and cleanup can use the normalized date when deciding whether to delete the event (calendar.php:392–403, 315–384, 264–282). Reject parse warnings/errors, and require strict date formats before cleanup considers a page.
+    I didn’t find an apparent authentication bypass, command execution, or injection issue elsewhere in the plugin. This was a static review; PHP isn’t installed in the environment, so I couldn’t run linting or runtime checks.
+    Understood. If dates are entered only through the GUI, that edge case is unlikely to matter in your normal workflow.
+    The concern applies mainly to malformed dates introduced another way, such as hand-edited content or an import.
