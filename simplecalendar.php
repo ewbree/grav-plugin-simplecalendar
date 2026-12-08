@@ -16,7 +16,7 @@ use Twig\TwigFunction;
  * Recurring events are expanded here and passed to the templates as the
  * Twig function `calendar_events()`.
  */
-class CalendarPlugin extends Plugin
+class SimpleCalendarPlugin extends Plugin
 {
     private const REPEAT_VALUES = ['weekly', 'biweekly', 'monthly'];
     private const MAX_CLEANUP_DAYS = 36500;
@@ -54,7 +54,7 @@ class CalendarPlugin extends Plugin
         $types = $this->eventTypes($event);
 
         if ($types !== null) {
-            $types->scanBlueprints('plugin://calendar/blueprints');
+            $types->scanBlueprints('plugin://simplecalendar/blueprints');
         }
     }
 
@@ -63,7 +63,7 @@ class CalendarPlugin extends Plugin
         $types = $this->eventTypes($event);
 
         if ($types !== null) {
-            $types->scanTemplates('plugin://calendar/templates');
+            $types->scanTemplates('plugin://simplecalendar/templates');
         }
     }
 
@@ -105,7 +105,7 @@ class CalendarPlugin extends Plugin
             return;
         }
 
-        if (!$this->config->get('plugins.calendar.load_css', true)) {
+        if (!$this->config->get('plugins.simplecalendar.load_css', true)) {
             return;
         }
 
@@ -115,7 +115,7 @@ class CalendarPlugin extends Plugin
             return;
         }
 
-        $this->grav['assets']->addCss('plugin://calendar/assets/agenda.css');
+        $this->grav['assets']->addCss('plugin://simplecalendar/assets/agenda.css');
     }
 
     /**
@@ -459,12 +459,12 @@ class CalendarPlugin extends Plugin
         $limit = $limit ?? $this->headerValue(
             $header,
             'limit',
-            $config->get('plugins.calendar.default_limit', 10)
+            $config->get('plugins.simplecalendar.default_limit', 10)
         );
         $horizon = $horizon ?? $this->headerValue(
             $header,
             'horizon_days',
-            $config->get('plugins.calendar.default_horizon_days', 180)
+            $config->get('plugins.simplecalendar.default_horizon_days', 180)
         );
 
         $limit = max(0, min($this->toInt($limit, 10), 200));
@@ -758,7 +758,7 @@ class CalendarPlugin extends Plugin
     private function cleanupDays(): int
     {
         $days = $this->toInt(
-            $this->config->get('plugins.calendar.cleanup_days', 0),
+            $this->config->get('plugins.simplecalendar.cleanup_days', 0),
             0
         );
 
