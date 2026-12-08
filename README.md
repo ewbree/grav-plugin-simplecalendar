@@ -1,4 +1,4 @@
-# Calendar — Grav plugin
+# SimpleCalendar — Grav plugin
 
 One plugin, no theme changes, no `.ics`, no database.
 

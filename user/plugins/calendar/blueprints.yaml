@@ -1,21 +1,21 @@
-name: Calendar
+name: SimpleCalendar
 slug: calendar
 type: plugin
-version: 1.0.2
+version: 0.1.0
 description: "Simple calendar: one Grav page per event, recurring events, without a database and without .ics files."
 icon: calendar
 author:
-  name: Your name
+  name: ewbree
   url: ''
-homepage: ''
+homepage: 'https://github.com/ewbree/grav-plugin-simplecalendar'
 license: MIT
+keywords: Grav, Plugin, Calendar, Pages
 
 dependencies:
-  - { name: grav, version: '>=1.7.0' }
+  - { name: grav, version: '>=2.0.0' }
 
 compatibility:
   grav:
-    - '1.7'
     - '2.0'
 
 form:

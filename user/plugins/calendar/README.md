@@ -1,4 +1,4 @@
-# Calendar — Grav plugin
+# SimpleCalendar — Grav plugin
 
 Simple calendar based on ordinary Grav pages. No database, no
 `.ics`, no sync and no changes to your theme.
