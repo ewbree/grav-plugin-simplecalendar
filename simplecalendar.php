@@ -367,7 +367,11 @@ class SimpleCalendarPlugin extends Plugin
         $tz = $this->timezone();
 
         $rawStart = $this->headerValue($header, 'date');
-        if ($this->hasValue($rawStart) && $this->toDate($rawStart, $tz) === null) {
+        if (!$this->hasValue($rawStart)) {
+            throw new \RuntimeException('Calendar: the event needs a start date.');
+        }
+
+        if ($this->toDate($rawStart, $tz) === null) {
             throw new \RuntimeException('Calendar: the event start date is invalid.');
         }
 
@@ -489,6 +493,14 @@ class SimpleCalendarPlugin extends Plugin
         \DateTimeImmutable $now,
         \DateTimeZone $tz
     ): ?array {
+        $header = $event->header();
+
+        // Grav falls back to the file modification time without a date header,
+        // so only an explicit date places an event on the calendar.
+        if (!$this->hasValue($this->headerValue($header, 'date'))) {
+            return null;
+        }
+
         $start = $this->toDate($event->date(), $tz);
 
         if ($start === null) {
@@ -499,7 +511,6 @@ class SimpleCalendarPlugin extends Plugin
             return null;
         }
 
-        $header = $event->header();
         $occ = $day->setTime((int) $start->format('H'), (int) $start->format('i'));
 
         if ($occ < $now) {

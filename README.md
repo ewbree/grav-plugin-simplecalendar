@@ -47,6 +47,9 @@ visible: false
 Extended description in Markdown.
 ```
 
+Every event needs a `date`. Admin will not save an event without one, and the
+calendar only lists events with an explicit `date`.
+
 Put files that belong to the activity (PDF, photo, programme) in the same
 directory. They appear as download links on the detail page.
 
