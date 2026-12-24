@@ -26,7 +26,6 @@ during installation; the Admin install does not.
   short description).
 - `calendar_events()` in Twig returns the upcoming events.
 - CSS is loaded automatically (can be turned off in the plugin settings).
-- Past events can optionally be deleted automatically; cleanup is off by default.
 
 ## Adding an event
 
@@ -51,6 +50,13 @@ Extended description in Markdown.
 Put files that belong to the activity (PDF, photo, programme) in the same
 directory. They appear as download links on the detail page.
 
+### Changing the page template
+
+In Admin, open the page and go to the **Advanced** tab. The **Page template**
+dropdown lets you switch the page to another template later. Choosing a
+different template renames the page file (for example `calendar.md` to
+`blog.md`), so the page is rendered with that template instead.
+
 ## Twig
 
 ```twig
@@ -64,6 +70,9 @@ Or with custom values:
 ```twig
 {% set rows = calendar_events(5, 365) %}
 ```
+
+The arguments are the maximum number of rows (capped at 200) and the horizon
+in days. Omit them to use the page or plugin defaults.
 
 `row` contains: `start`, `end`, `title`, `url`, `location`, `summary`,
 `page`.
@@ -103,16 +112,15 @@ positive number to enable it; `0` keeps event pages forever.
 
 When enabled, an event page is permanently deleted once its last occurrence is
 older than the configured number of days. The **entire page folder is
-deleted**, including `event.md` and every media/PDF file in it. Only published,
-real pages with the `event` template and a valid explicit `date` header are
-considered; undated event pages are never deleted, and unpublishing is a safe
-way to archive an event.
+deleted**, including `event.md` and all media and PDF files in it. Only
+published event pages with a valid explicit `date` header are considered.
+Undated pages are never deleted, and unpublishing an event is a safe way to
+archive it.
 
-Cleanup runs daily through Grav's scheduler. When caching is enabled, it also
-runs at most once a day on a normal front-end request, so it works without
-cron. A lock prevents concurrent runs. With caching disabled, only the
-scheduler runs it. Treat this as permanent deletion and keep backups if you
-archive old events.
+Cleanup runs daily through Grav's scheduler. With caching enabled, it can also
+run on a normal front-end request, so no cron is needed. With caching disabled,
+only the scheduler runs it. Treat this as permanent deletion and keep backups
+if you archive old events.
 
 ## Security: trusted authors
 
@@ -125,13 +133,6 @@ and editing are handled by Grav Admin and its ACL. Only grant page
 create/update permissions to trusted, authenticated accounts, and do not
 expose Admin or a page editor to untrusted users. If you must accept
 untrusted HTML, sanitize it before saving.
-
-## Changing the page template
-
-In Admin, open the page and go to the **Advanced** tab. The **Page template**
-dropdown lets you switch the page to another template later. Choosing a
-different template renames the page file (for example `calendar.md` to
-`blog.md`), so the page is rendered with that template instead.
 
 ## Limitations (by design)
 
