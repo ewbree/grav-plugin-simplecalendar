@@ -8,6 +8,7 @@
 2. [](#improved)
     * Admin limits for rows and horizon match the values the plugin uses
     * The demo club night is dated 2077, so it stays in the future
+    * Documented that cleanup deletes the whole event folder, including nested pages
 
 # 0.1.0
 ## 2026-12-08

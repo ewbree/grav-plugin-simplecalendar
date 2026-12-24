@@ -73,7 +73,7 @@ form:
             cleanup_days:
               type: number
               label: Delete past events after (days)
-              help: 'Off by default. Set a positive number to permanently delete event pages this many days after their last occurrence. The whole page folder, including media, is deleted. Set to 0 to keep events forever.'
+              help: 'Off by default. Set a positive number to permanently delete event pages this many days after their last occurrence. The whole page folder is deleted, including media and any pages nested inside it. Set to 0 to keep events forever.'
               default: 0
               min: 0
               max: 36500

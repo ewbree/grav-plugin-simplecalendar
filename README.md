@@ -50,6 +50,9 @@ Extended description in Markdown.
 Every event needs a `date`. Admin will not save an event without one, and the
 calendar only lists events with an explicit `date`.
 
+An event is a folder. Keep other pages out of it: with automatic cleanup
+enabled, the whole folder is deleted, including any pages nested inside it.
+
 Put files that belong to the activity (PDF, photo, programme) in the same
 directory. They appear as download links on the detail page.
 
@@ -115,7 +118,8 @@ positive number to enable it; `0` keeps event pages forever.
 
 When enabled, an event page is permanently deleted once its last occurrence is
 older than the configured number of days. The **entire page folder is
-deleted**, including `event.md` and all media and PDF files in it. Only
+deleted**, including `event.md`, all media and PDF files, and any pages nested
+inside it. Only
 published event pages with a valid explicit `date` header are considered.
 Undated pages are never deleted, and unpublishing an event is a safe way to
 archive it.
