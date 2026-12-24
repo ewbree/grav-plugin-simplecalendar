@@ -600,7 +600,7 @@ class SimpleCalendarPlugin extends Plugin
             }
 
             if (is_int($value) || (is_float($value) && is_finite($value))) {
-                return (new \DateTimeImmutable('@' . (int) $value))->setTimezone($tz);
+                $value = (string) (int) $value;
             }
 
             if (is_string($value)) {
@@ -614,6 +614,11 @@ class SimpleCalendarPlugin extends Plugin
                 // as "2027", which are dates/years rather than timestamps.
                 if (preg_match('/^-?\d{9,}$/', $value)) {
                     return (new \DateTimeImmutable('@' . (int) $value))->setTimezone($tz);
+                }
+
+                // Other bare numbers are not dates: PHP would read "2027" as a time of day.
+                if (preg_match('/^-?\d+$/', $value)) {
+                    return null;
                 }
 
                 $date = new \DateTimeImmutable($value, $tz);

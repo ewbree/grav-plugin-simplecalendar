@@ -1,3 +1,11 @@
+# 0.1.1
+## 2026-12-25
+
+1. [](#bugfix)
+    * Bare numbers in a `date` header, such as `date: 2027`, are no longer read as Unix timestamps, so cleanup cannot delete such events
+2. [](#improved)
+    * Admin limits for rows and horizon match the values the plugin uses
+
 # 0.1.0
 ## 2026-12-08
 

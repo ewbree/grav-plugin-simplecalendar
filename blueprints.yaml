@@ -1,7 +1,7 @@
 name: SimpleCalendar
 slug: simplecalendar
 type: plugin
-version: 0.1.0
+version: 0.1.1
 description: "Simple calendar: one Grav page per event, without a database and without .ics files."
 icon: calendar-day
 author:
@@ -60,6 +60,7 @@ form:
               help: 'Can be overridden per calendar page with "limit".'
               default: 10
               min: 1
+              max: 200
 
             default_horizon_days:
               type: number
@@ -67,6 +68,7 @@ form:
               help: 'How far ahead is searched when a page has no "horizon_days".'
               default: 180
               min: 1
+              max: 3650
 
             cleanup_days:
               type: number
