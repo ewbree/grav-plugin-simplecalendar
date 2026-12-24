@@ -13,12 +13,11 @@ use Twig\TwigFunction;
  * Calendar — simple, page-based calendar.
  *
  * No database and no .ics: every event is an ordinary Grav page with a date.
- * Recurring events are expanded here and passed to the templates as the
- * Twig function `calendar_events()`.
+ * The upcoming events are passed to the templates as the Twig function
+ * `calendar_events()`.
  */
 class SimpleCalendarPlugin extends Plugin
 {
-    private const REPEAT_VALUES = ['weekly', 'biweekly', 'monthly'];
     private const MAX_CLEANUP_DAYS = 36500;
 
     /**
@@ -344,38 +343,7 @@ class SimpleCalendarPlugin extends Plugin
             return false;
         }
 
-        $duration = $end !== null ? max(0, $end->getTimestamp() - $start->getTimestamp()) : 0;
         $last = $end !== null && $end > $start ? $end : $start;
-
-        $repeat = $this->headerValue($header, 'repeat');
-
-        if ($repeat && !in_array($repeat, self::REPEAT_VALUES, true)) {
-            return false;
-        }
-
-        if ($repeat) {
-            $until = $this->toDate($this->headerValue($header, 'repeat_until'), $tz);
-
-            // A series without an end date keeps recurring; never delete it.
-            if ($until === null) {
-                return false;
-            }
-
-            // Never let the calculated last occurrence precede the start.
-            if ($until->setTime(0, 0) < $start->setTime(0, 0)) {
-                $until = $start;
-            }
-
-            $last = $until->setTime((int) $start->format('H'), (int) $start->format('i'));
-
-            if ($duration > 0) {
-                $extended = $last->modify("+{$duration} seconds");
-
-                if ($extended !== false) {
-                    $last = $extended;
-                }
-            }
-        }
 
         if ($last < $start) {
             return false;
@@ -406,35 +374,6 @@ class SimpleCalendarPlugin extends Plugin
         $rawEnd = $this->headerValue($header, 'end');
         if ($this->hasValue($rawEnd) && $this->toDate($rawEnd, $tz) === null) {
             throw new \RuntimeException('Calendar: the event end date is invalid.');
-        }
-
-        $repeat = $this->headerValue($header, 'repeat');
-
-        if ($repeat && !in_array($repeat, self::REPEAT_VALUES, true)) {
-            throw new \RuntimeException('Calendar: "Repeats" must be weekly, biweekly, or monthly.');
-        }
-
-        if ($repeat) {
-            $rawUntil = $this->headerValue($header, 'repeat_until');
-            $until = $this->toDate($rawUntil, $tz);
-
-            if ($this->hasValue($rawUntil) && $until === null) {
-                throw new \RuntimeException('Calendar: the "Repeat until" date is invalid.');
-            }
-
-            if ($until !== null) {
-                // Use the header being saved, not Page::date(): the latter may
-                // still hold the pre-save value at this point.
-                $start = $this->hasValue($rawStart)
-                    ? $this->toDate($rawStart, $tz)
-                    : $this->toDate($page->date(), $tz);
-
-                // Compare calendar dates: a date-only repeat end on the start
-                // date is allowed and means "only this occurrence".
-                if ($start !== null && $until->setTime(0, 0) < $start->setTime(0, 0)) {
-                    throw new \RuntimeException('Calendar: "Repeat until" cannot be earlier than the event start date.');
-                }
-            }
         }
     }
 
@@ -504,7 +443,7 @@ class SimpleCalendarPlugin extends Plugin
                         continue;
                     }
 
-                    $row = $this->occurrenceOn($event, $day, $now, $horizon, $tz);
+                    $row = $this->occurrenceOn($event, $day, $now, $tz);
                 } catch (\Throwable $e) {
                     $this->logError(sprintf(
                         'Calendar: could not evaluate event page %s: %s',
@@ -548,7 +487,6 @@ class SimpleCalendarPlugin extends Plugin
         PageInterface $event,
         \DateTimeImmutable $day,
         \DateTimeImmutable $now,
-        int $horizon,
         \DateTimeZone $tz
     ): ?array {
         $start = $this->toDate($event->date(), $tz);
@@ -557,66 +495,11 @@ class SimpleCalendarPlugin extends Plugin
             return null;
         }
 
+        if ($day->format('Y-m-d') !== $start->format('Y-m-d')) {
+            return null;
+        }
+
         $header = $event->header();
-        $repeat = $this->headerValue($header, 'repeat');
-
-        if (!in_array($repeat, self::REPEAT_VALUES, true)) {
-            $repeat = null;
-        }
-
-        $rawUntil = $this->headerValue($header, 'repeat_until');
-        $until = $this->toDate($rawUntil, $tz);
-
-        if ($repeat !== null) {
-            if ($this->hasValue($rawUntil) && $until === null) {
-                // An invalid series end must not hide the event itself.
-                $repeat = null;
-            } elseif ($until === null) {
-                $until = $now->modify("+{$horizon} days")->setTime(23, 59, 59);
-            } elseif ($until->setTime(0, 0) < $start->setTime(0, 0)) {
-                // An invalid series end must not hide the event itself.
-                $repeat = null;
-            }
-        }
-
-        if ($repeat === null) {
-            if ($day->format('Y-m-d') !== $start->format('Y-m-d')) {
-                return null;
-            }
-        } else {
-            $seriesDay = $start->setTime(0, 0);
-
-            if ($day < $seriesDay || $day > $until->setTime(0, 0)) {
-                return null;
-            }
-
-            $sameWeekday = $day->format('N') === $start->format('N');
-            $diffDays = (int) $seriesDay->diff($day)->format('%r%a');
-
-            switch ($repeat) {
-                case 'weekly':
-                    if (!$sameWeekday) {
-                        return null;
-                    }
-                    break;
-
-                case 'biweekly':
-                    if (!$sameWeekday || $diffDays % 14 !== 0) {
-                        return null;
-                    }
-                    break;
-
-                case 'monthly':
-                    if ($day->format('j') !== $start->format('j')) {
-                        return null;
-                    }
-                    break;
-
-                default:
-                    return null;
-            }
-        }
-
         $occ = $day->setTime((int) $start->format('H'), (int) $start->format('i'));
 
         if ($occ < $now) {
@@ -642,7 +525,6 @@ class SimpleCalendarPlugin extends Plugin
             'url' => $event->url(),
             'location' => $this->headerValue($header, 'location'),
             'summary' => $this->headerValue($header, 'summary'),
-            'recurring' => $repeat !== null,
             'page' => $event,
         ];
     }
@@ -734,7 +616,16 @@ class SimpleCalendarPlugin extends Plugin
                     return (new \DateTimeImmutable('@' . (int) $value))->setTimezone($tz);
                 }
 
-                return (new \DateTimeImmutable($value, $tz))->setTimezone($tz);
+                $date = new \DateTimeImmutable($value, $tz);
+                $errors = \DateTimeImmutable::getLastErrors();
+
+                // PHP silently rolls impossible dates such as 2027-02-30 into the
+                // next month and only reports a warning, so reject those too.
+                if ($errors !== false && ($errors['warning_count'] > 0 || $errors['error_count'] > 0)) {
+                    return null;
+                }
+
+                return $date->setTimezone($tz);
             }
         } catch (\Throwable $e) {
             return null;

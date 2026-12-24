@@ -2,7 +2,7 @@ name: SimpleCalendar
 slug: simplecalendar
 type: plugin
 version: 0.1.0
-description: "Simple calendar: one Grav page per event, recurring events, without a database and without .ics files."
+description: "Simple calendar: one Grav page per event, without a database and without .ics files."
 icon: calendar-day
 author:
   name: ewbree

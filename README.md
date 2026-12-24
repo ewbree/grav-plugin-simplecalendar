@@ -23,16 +23,15 @@ during installation; the Admin install does not.
 
 - Templates `calendar` and `event` are provided by the plugin.
 - Blueprints provide input fields in Admin (date, time, location,
-  short description, recurrence).
-- `calendar_events()` in Twig returns the upcoming events, including
-  expanded recurrences.
+  short description).
+- `calendar_events()` in Twig returns the upcoming events.
 - CSS is loaded automatically (can be turned off in the plugin settings).
 - Past events can optionally be deleted automatically; cleanup is off by default.
 
 ## Adding an event
 
 **Via Admin**: Pages → Calendar → New → template **Event**. You get fields
-for title, start, end, location, short description, and recurrence.
+for title, start, end, location, and short description.
 
 **Or by hand**: create a directory in your calendar page folder, e.g.
 `user/pages/03.calendar/2027-05-03-open-day/`, containing an `event.md`:
@@ -52,30 +51,6 @@ Extended description in Markdown.
 Put files that belong to the activity (PDF, photo, programme) in the same
 directory. They appear as download links on the detail page.
 
-## Recurrence
-
-`repeat: weekly | biweekly | monthly`, optionally with `repeat_until`:
-
-```yaml
----
-title: Club night
-date: 2026-04-02 19:30
-end: 2026-04-02 22:00
-repeat: weekly          # weekly | biweekly | monthly
-repeat_until: 2027-01-28
-location: Clubhouse
-summary: Every Thursday.
-visible: false
----
-```
-
-- Weekly/biweekly: the same weekday.
-- Monthly: the same day of the month; months without that day are
-  skipped.
-- `repeat_until` must be on or after the event start date. Admin rejects a
-  page where it is earlier. An earlier value already in a page is treated as
-  a one-time event; an unparseable value is never auto-deleted.
-
 ## Twig
 
 ```twig
@@ -91,7 +66,7 @@ Or with custom values:
 ```
 
 `row` contains: `start`, `end`, `title`, `url`, `location`, `summary`,
-`recurring`, `page`.
+`page`.
 
 The `calendar_time` filter formats a date-like value as `H:i` and returns an
 empty string for missing or invalid values, so templates can safely render an
@@ -131,8 +106,7 @@ older than the configured number of days. The **entire page folder is
 deleted**, including `event.md` and every media/PDF file in it. Only published,
 real pages with the `event` template and a valid explicit `date` header are
 considered; undated event pages are never deleted, and unpublishing is a safe
-way to archive an event. For a recurring event the last occurrence comes from
-`repeat_until`; a recurring event without `repeat_until` is never removed.
+way to archive an event.
 
 Cleanup runs daily through Grav's scheduler. When caching is enabled, it also
 runs at most once a day on a normal front-end request, so it works without
@@ -161,10 +135,6 @@ different template renames the page file (for example `calendar.md` to
 
 ## Limitations (by design)
 
-- **Monthly** = the same day of the month. Months without that day are
-  skipped; "last Friday of the month" is not possible.
-- **No exceptions**: to cancel a week, remove it from the template or create
-  it as a separate page.
 - Anything further ahead than `horizon_days` only appears in the list later.
 - No subscription feed (`.ics`) — visitors read the page.
 
