@@ -1,5 +1,5 @@
-/* Calendar plugin: base styling for the agenda list.
-   Turn off via Admin → Plugins → Calendar → "Load CSS automatically". */
+/* SimpleCalendar plugin: base styling for the agenda list.
+   Turn off via Admin → Plugins → SimpleCalendar → "Load CSS automatically". */
 
 .agenda {
   list-style: none;

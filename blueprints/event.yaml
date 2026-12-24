@@ -32,20 +32,6 @@ form:
               label: Short description
               rows: 2
 
-            header.repeat:
-              type: select
-              label: Repeats
-              options:
-                '': One-time
-                weekly: Weekly
-                biweekly: Biweekly
-                monthly: Monthly
-
-            header.repeat_until:
-              type: datetime
-              label: Repeat until
-              help: 'Must be on or after the start date. Leave empty for an open-ended series (shown up to the calendar horizon).'
-
             content:
               type: markdown
               label: Description
