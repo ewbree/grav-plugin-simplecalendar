@@ -204,7 +204,7 @@ class SimpleCalendarPlugin extends Plugin
         $job = $scheduler->addFunction([$this, 'cleanupStaleEvents'], [], 'calendar-cleanup');
         $job->at('15 3 * * *');
         $job->output('logs/calendar-cleanup.out');
-        $job->backlink('/plugins/calendar');
+        $job->backlink('/plugins/simplecalendar');
     }
 
     /**

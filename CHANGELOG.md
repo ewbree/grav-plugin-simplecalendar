@@ -3,6 +3,7 @@
 
 1. [](#bugfix)
     * Bare numbers in a `date` header, such as `date: 2027`, are no longer read as Unix timestamps, so cleanup cannot delete such events
+    * The scheduler job links back to the SimpleCalendar plugin page
 2. [](#improved)
     * Admin limits for rows and horizon match the values the plugin uses
 
