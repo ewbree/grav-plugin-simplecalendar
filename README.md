@@ -146,6 +146,11 @@ untrusted HTML, sanitize it before saving.
 - Anything further ahead than `horizon_days` only appears in the list later.
 - No subscription feed (`.ics`) — visitors read the page.
 
+## Known issues
+
+- Unpublished events may still appear in `calendar_events()`. Unpublishing does
+  not reliably hide an event from the calendar yet. A fix is planned for 0.1.2.
+
 ## Uninstalling
 
 Disable the plugin in Admin, delete `user/plugins/simplecalendar/`, and
